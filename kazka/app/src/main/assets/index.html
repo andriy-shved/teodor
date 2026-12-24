@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>Казка на ніч</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Balsamiq Sans";font-weight:400;src:url(fonts/balsamiq-sans-cyrillic-400.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Balsamiq Sans";font-weight:400;src:url(fonts/balsamiq-sans-latin-400.woff2);unicode-range:U+0000-00FF,U+02BC,U+2000-206F,U+2212}
+@font-face{font-family:"Balsamiq Sans";font-weight:700;src:url(fonts/balsamiq-sans-cyrillic-700.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Balsamiq Sans";font-weight:700;src:url(fonts/balsamiq-sans-latin-700.woff2);unicode-range:U+0000-00FF,U+02BC,U+2000-206F,U+2212}
+@font-face{font-family:"Literata";font-weight:400;src:url(fonts/literata-cyrillic-400.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Literata";font-weight:400;src:url(fonts/literata-latin-400.woff2);unicode-range:U+0000-00FF,U+02BC,U+2000-206F,U+2212}
+:root{color-scheme:dark;--bg:#0d2b31;--deep:#081e23;--field:#164049;--line:#3b6a72;--ink:#f6edd6;--soft:#b4cbc8;--hot:#ff8f70;--fs:21px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Balsamiq Sans","Trebuchet MS",sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.scene{position:relative;background:#174a55;overflow:hidden}
+.scene svg{display:block;width:100%;height:clamp(300px,46vh,460px)}
+.scene h1{position:absolute;left:max(5vw,16px);top:clamp(18px,4vw,40px);margin:0;font-size:clamp(34px,7vw,52px);line-height:1.05;max-width:7em}
+.wrap{max-width:860px;margin:auto;padding:26px max(5vw,16px) 56px}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend,.lab{font-weight:700;font-size:18px;padding:0;margin-bottom:9px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative;cursor:pointer}
+.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chips span{display:flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:22px;background:var(--field)}
+.chips input:checked+span{background:var(--ink);color:#0d2b31;font-weight:700}
+.chips input:focus-visible+span,button:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+textarea{width:100%;min-height:76px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--deep);color:inherit;font:inherit;resize:vertical}
+textarea::placeholder{color:#8fb0ae}
+button{font:inherit;color:inherit;min-height:44px;padding:8px 16px;border:0;border-radius:22px;background:var(--field);cursor:pointer}
+button.go{background:var(--hot);color:#2b0f07;font-weight:700;font-size:21px;min-height:58px;width:100%;border-radius:29px}
+button:disabled{opacity:.5;cursor:default}
+.note{color:var(--soft);margin:10px 0 0}
+.lib{background:var(--deep)}
+.lib h2{margin:0 0 6px;font-size:28px;line-height:1.1}
+.lib ul{list-style:none;margin:14px 0 0;padding:0}
+.lib li{display:flex;gap:6px;align-items:center;border-top:1px solid #1d464e;padding:6px 0}
+.lib .open{flex:1;text-align:left;background:none;border-radius:8px;padding:8px 0}
+.lib .open b{display:block;font-size:19px;line-height:1.25}.lib .open small{color:var(--soft);font-size:15px}
+.ic{width:44px;padding:0;background:none;display:grid;place-items:center;flex:none}
+.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.ic[aria-pressed=true]{color:var(--hot)}.ic[aria-pressed=true] svg{fill:currentColor}
+#read{min-height:100vh}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;padding:10px max(3vw,12px)}
+.bar .sp{flex:1}
+article{max-width:680px;margin:auto;padding:18px max(5vw,16px) 24px;font:400 var(--fs)/1.65 Literata,Georgia,serif}
+article h2{font:700 clamp(30px,6vw,42px)/1.1 "Balsamiq Sans",sans-serif;margin:0 0 .7em}
+article p{margin:0 0 1em;border-radius:8px}
+article .now{background:#1d4d56;box-shadow:0 0 0 8px #1d4d56}
+.end{max-width:680px;margin:auto;padding:0 max(5vw,16px) 60px;display:flex;flex-wrap:wrap;gap:10px}
+.end p{flex-basis:100%;margin:0}
+.dim{--bg:#0a0705;--ink:#a8805a;--field:#1d130c;--soft:#7d6046;--hot:#8f5a42}
+.dim article .now{background:#1d130c;box-shadow:0 0 0 8px #1d130c}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#0d2b31;border-radius:26px;padding:6px 8px 6px 20px;display:flex;gap:10px;align-items:center;width:max-content;max-width:92vw;z-index:5}
+#toast button{background:#0d2b31;color:var(--ink)}
+.lib .open small.done::before{content:"✓ "}
+#add{margin-top:26px}#add textarea{min-height:150px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+</style></head><body>
+<main id="home">
+<div class="scene"><h1>Казка на ніч</h1>
+<svg viewBox="0 0 900 460" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Мія та Рекс сидять уночі на подвір’ї">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123c46"/><stop offset="1" stop-color="#2f7679"/></linearGradient></defs>
+<rect width="900" height="460" fill="url(#sky)"/><g id="stars" fill="#f6edd6"></g>
+<circle cx="640" cy="92" r="50" fill="#f6edd6"/><circle cx="625" cy="80" r="9" fill="#e2d6b6"/><circle cx="655" cy="108" r="13" fill="#e2d6b6"/>
+<path d="M0 300Q150 205 330 275T640 250T900 285V460H0Z" fill="#256468"/><path d="M0 345Q220 265 450 325T900 312V460H0Z" fill="#1b5054"/>
+<g><path d="M625 250h130v112H625z" fill="#d9cfb4"/><path d="M720 250h35v112h-35z" fill="#b5ab92"/><path d="M604 256L690 186L777 256Z" fill="#8a4a3b"/><path d="M690 186L777 256H720Z" fill="#6d382d"/><path d="M646 280h42v40h-42z" fill="#ffc67d"/><path d="M667 280v40M646 300h42" stroke="#8a4a3b" stroke-width="4"/></g>
+<path d="M0 385Q300 335 560 362T900 356V460H0Z" fill="#103a3e"/>
+<ellipse cx="372" cy="437" rx="82" ry="10" fill="#0a282c"/><ellipse cx="528" cy="437" rx="76" ry="10" fill="#0a282c"/>
+<g id="mia"></g>
+<g id="rex"><path d="M572 410q42-4 38-44" fill="none" stroke="#20262b" stroke-width="13" stroke-linecap="round"/><path d="M486 436q-6-92 40-104q56 8 58 104z" fill="#20262b"/><path d="M499 436q-4-78 24-90q30 14 27 90z" fill="#f4f1e8"/><ellipse cx="506" cy="433" rx="16" ry="9" fill="#fff"/><ellipse cx="545" cy="433" rx="16" ry="9" fill="#f4f1e8"/>
+<ellipse cx="525" cy="298" rx="46" ry="43" fill="#20262b"/><path d="M500 260q-34-10-42 22q-4 34 10 46q16-2 18-30q2-22 14-38zM550 260q34-10 42 22q4 34-10 46q-16-2-18-30q-2-22-14-38z" fill="#0f1417"/><path d="M525 256q12 20 10 32q24 10 18 34q-12 20-28 19q-18 1-29-19q-5-24 19-34q-2-14 10-32z" fill="#f4f1e8"/><ellipse cx="525" cy="315" rx="25" ry="17" fill="#f4f1e8"/><circle cx="504" cy="293" r="7" fill="#0b0e10"/><circle cx="547" cy="293" r="7" fill="#0b0e10"/><circle cx="506" cy="291" r="2.4" fill="#fff"/><circle cx="549" cy="291" r="2.4" fill="#fff"/><path d="M504 283a10 10 0 0 0 0 20M547 283a10 10 0 0 1 0 20" stroke="#7b8589" stroke-width="1.5" fill="none"/><ellipse cx="525" cy="310" rx="9" ry="6.5" fill="#0b0e10"/><path d="M513 323q12 9 24 0" fill="none" stroke="#0b0e10" stroke-width="3" stroke-linecap="round"/></g>
+</svg></div>
+<div class="wrap"><button class="go" id="go">Казка на сьогодні</button><p class="note" id="gonote"></p></div>
+<section class="lib"><div class="wrap"><h2>Усі казки</h2><ul id="list"></ul>
+<div id="add"><button id="addopen">Додати свою казку</button>
+<form id="f" hidden><label class="lab" for="txt">Встав текст казки. Перший рядок стане назвою.</label><textarea id="txt"></textarea><div class="row"><button>Зберегти</button><button type="button" id="cancel">Скасувати</button></div><p class="note" id="fmsg" role="status"></p></form></div>
+</div></section>
+</main>
+<main id="read" hidden>
+<div class="bar"><button id="back">До казок</button><span class="sp"></span><button id="minus" aria-label="Менший текст">А−</button><button id="plus" aria-label="Більший текст">А+</button><button id="dim" aria-pressed="false">Притишити</button><button id="say">Читати вголос</button></div>
+<article id="art"></article>
+<div class="end"><p class="note" id="rmsg" role="status"></p><button id="done">Прочитали. На добраніч!</button></div>
+</main>
+<div id="toast" role="status" hidden><span></span><button>Повернути</button></div>
+<script src="stories.js"></script>
+<script>
+// Phone — міст до MainActivity.kt. У звичайному браузері його немає, тоді стан живе до перезавантаження.
+const phone=window.Phone||{load:()=>"{}",save(){},speak(){ttsEnd("no-voice")},hush(){},screen(){}};
+const $=i=>document.getElementById(i);
+$("stars").innerHTML=[[60,190],[130,235],[250,170],[395,130],[440,40],[500,95],[545,170],[760,60],[830,130],[860,40],[730,160],[300,215],[470,205]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?2:3.2}"/>`).join("");
+{ // Мія: кучері колами
+const c=(a,f)=>a.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`).join("");
+$("mia").innerHTML=c([[300,396,17],[288,381,14],[296,366,12]],"#7d4a2b")+c([[330,415,24],[336,385,26],[350,360,24],[375,352,24],[400,362,24],[412,388,25],[416,415,23],[372,395,42]],"#94592f")+c([[400,372,18],[412,398,20],[414,418,18]],"#7d4a2b")+c([[372,375,20],[358,392,17],[386,394,17],[372,411,18]],"#ab6c3c")+'<ellipse cx="350" cy="432" rx="18" ry="10" fill="#ab6c3c"/><ellipse cx="394" cy="432" rx="18" ry="10" fill="#94592f"/>'+c([[322,296,18],[317,318,19],[322,338,15],[424,296,18],[429,318,19],[424,338,15]],"#6b3d22")+c([[340,278,20],[358,265,20],[380,263,20],[402,274,20],[372,298,42],[340,308,18],[406,308,18]],"#94592f")+c([[360,274,14],[380,271,14],[371,284,13]],"#ab6c3c")+c([[358,320,17],[388,320,17],[373,330,16]],"#c08450")+'<circle cx="353" cy="298" r="7.5" fill="#1c0f08"/><circle cx="393" cy="298" r="7.5" fill="#1c0f08"/><circle cx="355.500" cy="295.500" r="2.500" fill="#fff"/><circle cx="395.500" cy="295.500" r="2.500" fill="#fff"/><ellipse cx="373" cy="312" rx="9" ry="6.500" fill="#1c0f08"/><path d="M361 326q12 9 24 0" fill="none" stroke="#1c0f08" stroke-width="3" stroke-linecap="round"/>';
+}
+// fav і read: id казки -> true / час останнього читання; own — додані казки
+let st;try{st=JSON.parse(phone.load())}catch{st={}}
+st={fs:21,dim:false,fav:{},read:{},own:[],...st};
+let cur=null,speaking=false,undo=null,tt;
+const save=()=>phone.save(JSON.stringify(st));
+const all=()=>[...st.own,...STORIES];
+const paras=s=>[s.title,...s.text.split(/\n+/).map(x=>x.trim()).filter(Boolean)];
+const day=t=>new Date(t).toLocaleDateString("uk-UA",{day:"numeric",month:"long"});
+// Спершу непрочитані (додані татом — перші), далі та, яку читали найдавніше.
+const tonight=()=>all().reduce((a,b)=>(st.read[b.id]||0)<(st.read[a.id]||0)?b:a);
+const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const STAR="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.600 3 1.2-6.2L3 9.5l6.3-.8z",BIN="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5";
+const btn=(d,label,f)=>{const b=document.createElement("button");b.className="ic";b.innerHTML=icon(d);b.setAttribute("aria-label",label);b.onclick=f;return b};
+function list(){
+ $("gonote").textContent="«"+tonight().title+"»";
+ $("list").replaceChildren(...all().sort((a,b)=>!!st.fav[b.id]-!!st.fav[a.id]).map(s=>{
+  const li=document.createElement("li"),o=document.createElement("button"),b=document.createElement("b"),m=document.createElement("small");
+  o.className="open";b.textContent=s.title;const r=st.read[s.id];m.textContent=r?"читали "+day(r):"ще не читали";if(r)m.className="done";
+  o.append(b,m);o.onclick=()=>open_(s);li.append(o);
+  const f=btn(STAR,"Улюблена: "+s.title,()=>{if(st.fav[s.id])delete st.fav[s.id];else st.fav[s.id]=true;save();list()});f.setAttribute("aria-pressed",!!st.fav[s.id]);li.append(f);
+  if(st.own.includes(s))li.append(btn(BIN,"Видалити: "+s.title,()=>del(s)));
+  return li}))}
+function del(s){const at=st.own.indexOf(s);st.own.splice(at,1);undo=()=>st.own.splice(at,0,s);save();list();
+ $("toast").firstChild.textContent="Казку видалено";$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,7000)}
+$("toast").lastChild.onclick=()=>{undo?.();undo=null;$("toast").hidden=true;save();list()};
+function look(){const r=!$("read").hidden;document.documentElement.style.setProperty("--fs",st.fs+"px");document.body.classList.toggle("dim",r&&st.dim);$("dim").setAttribute("aria-pressed",st.dim);$("dim").textContent=st.dim?"Світліше":"Притишити";phone.screen(r,r&&st.dim)}
+function show(r){$("home").hidden=r;$("read").hidden=!r;look();scrollTo(0,0)}
+function open_(s){hush();cur=s;$("rmsg").textContent="";$("art").replaceChildren(...paras(s).map((t,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=t;return e}));show(true)}
+function home(){hush();list();show(false)}
+// Викликає кнопка «Назад» телефона; false — закрити застосунок.
+function goBack(){if(!$("read").hidden){home();return true}if(!$("f").hidden){form(false);return true}return false}
+$("go").onclick=()=>open_(tonight());$("back").onclick=home;
+$("done").onclick=()=>{st.read[cur.id]=Date.now();save();home()};
+$("plus").onclick=()=>{st.fs=Math.min(36,st.fs+2);save();look()};$("minus").onclick=()=>{st.fs=Math.max(17,st.fs-2);save();look()};
+$("dim").onclick=()=>{st.dim=!st.dim;save();look()};
+function mark(i){[...$("art").children].forEach((e,j)=>{e.classList.toggle("now",j===i);if(j===i&&i)e.scrollIntoView({block:"center",behavior:"smooth"})})}
+function voice(on){speaking=on;$("say").textContent=on?"Замовкнути":"Читати вголос";if(!on)mark(-1)}
+function hush(){if(speaking){voice(false);phone.hush()}}
+$("say").onclick=()=>{if(speaking)return hush();$("rmsg").textContent="";voice(true);phone.speak(JSON.stringify(paras(cur)))};
+function ttsLine(i){if(speaking)mark(i)}
+function ttsEnd(e){if(!speaking)return;voice(false);if(e){$("rmsg").textContent=e==="no-voice"?"На телефоні немає українського голосу. Його можна завантажити в налаштуваннях: «Синтез мовлення».":"Не вдалося прочитати вголос.";$("rmsg").scrollIntoView({block:"center"})}}
+function add(raw){
+ const t=raw.trim(),i=t.indexOf("\n");if(i<0)return null;
+ const s={id:"o"+Date.now(),title:t.slice(0,i).replace(/^[#*\s«"]+|[*»"\s.]+$/g,"")||"Казка",text:t.slice(i).trim()};
+ const same=st.own.find(x=>x.title===s.title&&x.text===s.text);if(same)return same;
+ st.own.unshift(s);save();list();return s}
+function form(on){$("f").hidden=!on;$("addopen").hidden=on;$("fmsg").textContent=""}
+$("addopen").onclick=()=>{form(true);$("txt").focus()};$("cancel").onclick=()=>form(false);
+$("f").onsubmit=e=>{e.preventDefault();const s=add($("txt").value);if(!s){$("fmsg").textContent="Потрібні назва в першому рядку й текст під нею.";return}$("txt").value="";form(false);open_(s)};
+// Текст, яким поділилися з іншого застосунку.
+function shared(t){const s=add(t);if(s){form(false);open_(s)}else{home();form(true);$("txt").value=t;$("fmsg").textContent="Потрібні назва в першому рядку й текст під нею."}}
+list();look();
+</script></body></html>
