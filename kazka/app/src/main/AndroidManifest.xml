@@ -2,6 +2,10 @@
 <!-- No INTERNET permission on purpose: a child's app, everything stays on the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Only for recording a parent's reading; asked when the recording is first started. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

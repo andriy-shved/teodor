@@ -1,21 +1,30 @@
 package ua.myhome.kazka
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.WindowManager
+import android.webkit.WebChromeClient
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
+import java.util.concurrent.FutureTask
+
+private const val MICROPHONE = 1
 
 /** Shows assets/index.html; the page calls [Bridge] for storage, the voice and the screen. */
 class MainActivity : Activity() {
@@ -27,6 +36,10 @@ class MainActivity : Activity() {
 
     /** Grows with every reading, so late events of a stopped one are ignored. */
     private var reading = 0
+
+    private var player: MediaPlayer? = null
+    private var recorder: MediaRecorder? = null
+    private var recordingId = ""
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +54,7 @@ class MainActivity : Activity() {
                     deliverSharedStory()
                 }
             }
+            webChromeClient = WebChromeClient() // shows confirm()
             addJavascriptInterface(Bridge(), "Phone")
         }
         root = FrameLayout(this).apply {
@@ -89,13 +103,115 @@ class MainActivity : Activity() {
         web.evaluateJavascript("goBack()") { handled -> if (handled != "true") finish() }
     }
 
+    override fun onStop() {
+        // The microphone is silenced in the background: wait for the reader to come back.
+        recorder?.pause()
+        super.onStop()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        recorder?.resume()
+    }
+
     override fun onDestroy() {
+        stopPlaying()
+        finishRecording(keep = false)
         tts?.shutdown()
         web.destroy()
         super.onDestroy()
     }
 
+    private fun voiceFile(id: String) = File(filesDir, "voice-" + id.filter { it.isLetterOrDigit() } + ".m4a")
+
+    /** The new recording grows beside the old one, which stays until «Готово». */
+    private fun draftFile() = File(filesDir, "voice-draft.m4a")
+
+    private fun record(id: String) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            recordingId = id
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MICROPHONE)
+            return
+        }
+        stopPlaying()
+        finishRecording(keep = false)
+        recordingId = id
+        @Suppress("DEPRECATION") // the constructor with a context needs Android 12
+        val fresh = MediaRecorder()
+        try {
+            fresh.setAudioSource(MediaRecorder.AudioSource.MIC)
+            fresh.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            fresh.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            fresh.setAudioSamplingRate(44100)
+            fresh.setAudioEncodingBitRate(48000)
+            fresh.setOutputFile(draftFile().path)
+            fresh.prepare()
+            fresh.start()
+        } catch (e: Exception) {
+            fresh.release()
+            js("recStarted(false)")
+            return
+        }
+        recorder = fresh
+        js("recStarted(true)")
+    }
+
+    override fun onRequestPermissionsResult(request: Int, permissions: Array<out String>, results: IntArray) {
+        if (request != MICROPHONE) return
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) record(recordingId)
+        else js("recStarted(false)")
+    }
+
+    /** Returns true if a recording was saved. */
+    private fun finishRecording(keep: Boolean): Boolean {
+        val active = recorder ?: return false
+        recorder = null
+        // stop() throws when nothing was captured yet.
+        val captured = runCatching { active.stop() }.isSuccess
+        active.release()
+        if (keep && captured) return draftFile().renameTo(voiceFile(recordingId))
+        draftFile().delete()
+        return false
+    }
+
+    /** Plays a recording; [marks] are the milliseconds at which paragraphs 1, 2, … begin. */
+    private fun play(id: String, marks: List<Int>) {
+        stopPlaying()
+        val run = ++reading
+        tts?.stop()
+        val fresh = MediaPlayer()
+        try {
+            fresh.setDataSource(voiceFile(id).path)
+            fresh.prepare()
+        } catch (e: Exception) {
+            fresh.release()
+            js("ttsEnd('error')")
+            return
+        }
+        player = fresh
+        fresh.setOnCompletionListener { if (run == reading) js("ttsEnd('')") }
+        fresh.start()
+        var line = -1
+        root.post(object : Runnable {
+            override fun run() {
+                if (run != reading || player !== fresh) return
+                val now = marks.count { it <= fresh.currentPosition }
+                if (now != line) {
+                    line = now
+                    js("ttsLine($line)")
+                }
+                root.postDelayed(this, 200)
+            }
+        })
+    }
+
+    private fun stopPlaying() {
+        player?.release()
+        player = null
+    }
+
     private fun speak(lines: List<String>) {
+        stopPlaying()
         val id = ++reading
         val engine = tts
         if (engine != null) {
@@ -171,6 +287,33 @@ class MainActivity : Activity() {
         fun hush() = runOnUiThread {
             reading++
             tts?.stop()
+            stopPlaying()
+        }
+
+        @JavascriptInterface
+        fun hasVoice(id: String): Boolean = voiceFile(id).exists()
+
+        @JavascriptInterface
+        fun record(id: String) = runOnUiThread { this@MainActivity.record(id) }
+
+        /** The page waits for the answer, to know whether to keep the paragraph marks. */
+        @JavascriptInterface
+        fun stopRecording(keep: Boolean): Boolean {
+            val done = FutureTask { finishRecording(keep) }
+            runOnUiThread(done)
+            return done.get()
+        }
+
+        @JavascriptInterface
+        fun play(id: String, marks: String) {
+            val array = JSONArray(marks)
+            val list = List(array.length()) { array.getInt(it) }
+            runOnUiThread { this@MainActivity.play(id, list) }
+        }
+
+        @JavascriptInterface
+        fun dropVoice(id: String) {
+            voiceFile(id).delete()
         }
 
         /** While a story is open the screen stays on; dimmed, it is also at minimum brightness. */

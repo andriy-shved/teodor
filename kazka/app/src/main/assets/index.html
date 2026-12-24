@@ -55,6 +55,10 @@ article .now{background:#1d4d56;box-shadow:0 0 0 8px #1d4d56}
 .lib .open small.done::before{content:"✓ "}
 #add{margin-top:26px}#add textarea{min-height:150px;margin-bottom:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+.end .go{width:auto;flex:1}
+.recording .bar>:not(.rec),.recording .end:not(.rec)>*{display:none}
+#recbar{position:sticky;bottom:0;padding-top:10px;padding-bottom:16px}
+.recording article{padding-bottom:40vh}
 </style></head><body>
 <main id="home">
 <div class="scene"><h1>Казка на ніч</h1>
@@ -77,15 +81,16 @@ article .now{background:#1d4d56;box-shadow:0 0 0 8px #1d4d56}
 </div></section>
 </main>
 <main id="read" hidden>
-<div class="bar"><button id="back">До казок</button><span class="sp"></span><button id="minus" aria-label="Менший текст">А−</button><button id="plus" aria-label="Більший текст">А+</button><button id="dim" aria-pressed="false">Притишити</button><button id="say">Читати вголос</button></div>
+<div class="bar"><button id="back">До казок</button><span class="sp"></span><button id="minus" aria-label="Менший текст">А−</button><button id="plus" aria-label="Більший текст">А+</button><button id="dim" aria-pressed="false">Притишити</button><button id="say">Читати вголос</button><button class="rec" id="reccancel" hidden>Скасувати</button><button class="rec" id="recdone" hidden>Готово</button></div>
 <article id="art"></article>
-<div class="end"><p class="note" id="rmsg" role="status"></p><button id="done">Прочитали. На добраніч!</button></div>
+<div class="end rec" id="recbar" hidden><button class="go" id="next">Наступний абзац ↓</button></div>
+<div class="end"><p class="note" id="rmsg" role="status"></p><button id="done">Прочитали. На добраніч!</button><button id="rec">Записати своїм голосом</button><button id="unrec" hidden>Видалити запис</button></div>
 </main>
 <div id="toast" role="status" hidden><span></span><button>Повернути</button></div>
 <script src="stories.js"></script>
 <script>
 // Phone — міст до MainActivity.kt. У звичайному браузері його немає, тоді стан живе до перезавантаження.
-const phone=window.Phone||{load:()=>"{}",save(){},speak(){ttsEnd("no-voice")},hush(){},screen(){}};
+const phone=window.Phone||{load:()=>"{}",save(){},speak(){ttsEnd("no-voice")},hush(){},screen(){},hasVoice:()=>false,record(){recStarted(false)},stopRecording:()=>false,play(){},dropVoice(){}};
 const $=i=>document.getElementById(i);
 $("stars").innerHTML=[[60,190],[130,235],[250,170],[395,130],[440,40],[500,95],[545,170],[760,60],[830,130],[860,40],[730,160],[300,215],[470,205]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?2:3.2}"/>`).join("");
 { // Мія: кучері колами
@@ -94,8 +99,10 @@ $("mia").innerHTML=c([[300,396,17],[288,381,14],[296,366,12]],"#7d4a2b")+c([[330
 }
 // fav і read: id казки -> true / час останнього читання; own — додані казки
 let st;try{st=JSON.parse(phone.load())}catch{st={}}
-st={fs:21,dim:false,fav:{},read:{},own:[],...st};
-let cur=null,speaking=false,undo=null,tt;
+st={fs:21,dim:false,fav:{},read:{},own:[],voice:{},...st};
+let cur=null,speaking=false,undo=null,tt,gone=null;
+// Запис: час початку (null — не записуємо), номер абзацу, позначки st.voice[id] у мілісекундах.
+let rec=null;
 const save=()=>phone.save(JSON.stringify(st));
 const all=()=>[...st.own,...STORIES];
 const paras=s=>[s.title,...s.text.split(/\n+/).map(x=>x.trim()).filter(Boolean)];
@@ -109,20 +116,22 @@ function list(){
  $("gonote").textContent="«"+tonight().title+"»";
  $("list").replaceChildren(...all().sort((a,b)=>!!st.fav[b.id]-!!st.fav[a.id]).map(s=>{
   const li=document.createElement("li"),o=document.createElement("button"),b=document.createElement("b"),m=document.createElement("small");
-  o.className="open";b.textContent=s.title;const r=st.read[s.id];m.textContent=r?"читали "+day(r):"ще не читали";if(r)m.className="done";
+  o.className="open";b.textContent=s.title;const r=st.read[s.id];m.textContent=(r?"читали "+day(r):"ще не читали")+(phone.hasVoice(s.id)?" · є ваш голос":"");if(r)m.className="done";
   o.append(b,m);o.onclick=()=>open_(s);li.append(o);
   const f=btn(STAR,"Улюблена: "+s.title,()=>{if(st.fav[s.id])delete st.fav[s.id];else st.fav[s.id]=true;save();list()});f.setAttribute("aria-pressed",!!st.fav[s.id]);li.append(f);
   if(st.own.includes(s))li.append(btn(BIN,"Видалити: "+s.title,()=>del(s)));
   return li}))}
-function del(s){const at=st.own.indexOf(s);st.own.splice(at,1);undo=()=>st.own.splice(at,0,s);save();list();
- $("toast").firstChild.textContent="Казку видалено";$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,7000)}
+// Запис видаленої казки стираємо, коли «Повернути» вже не натиснути.
+function forget(){if(gone&&!st.own.includes(gone)){phone.dropVoice(gone.id);delete st.voice[gone.id];save()}gone=null}
+function del(s){forget();gone=s;const at=st.own.indexOf(s);st.own.splice(at,1);undo=()=>st.own.splice(at,0,s);save();list();
+ $("toast").firstChild.textContent="Казку видалено";$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$("toast").hidden=true;forget()},7000)}
 $("toast").lastChild.onclick=()=>{undo?.();undo=null;$("toast").hidden=true;save();list()};
 function look(){const r=!$("read").hidden;document.documentElement.style.setProperty("--fs",st.fs+"px");document.body.classList.toggle("dim",r&&st.dim);$("dim").setAttribute("aria-pressed",st.dim);$("dim").textContent=st.dim?"Світліше":"Притишити";phone.screen(r,r&&st.dim)}
 function show(r){$("home").hidden=r;$("read").hidden=!r;look();scrollTo(0,0)}
-function open_(s){hush();cur=s;$("rmsg").textContent="";$("art").replaceChildren(...paras(s).map((t,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=t;return e}));show(true)}
-function home(){hush();list();show(false)}
+function open_(s){stopRec(false);hush();cur=s;voiceButtons();$("rmsg").textContent="";$("art").replaceChildren(...paras(s).map((t,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=t;return e}));show(true)}
+function home(){stopRec(false);hush();list();show(false)}
 // Викликає кнопка «Назад» телефона; false — закрити застосунок.
-function goBack(){if(!$("read").hidden){home();return true}if(!$("f").hidden){form(false);return true}return false}
+function goBack(){if(rec){stopRec(false);return true}if(!$("read").hidden){home();return true}if(!$("f").hidden){form(false);return true}return false}
 $("go").onclick=()=>open_(tonight());$("back").onclick=home;
 $("done").onclick=()=>{st.read[cur.id]=Date.now();save();home()};
 $("plus").onclick=()=>{st.fs=Math.min(36,st.fs+2);save();look()};$("minus").onclick=()=>{st.fs=Math.max(17,st.fs-2);save();look()};
@@ -130,7 +139,20 @@ $("dim").onclick=()=>{st.dim=!st.dim;save();look()};
 function mark(i){[...$("art").children].forEach((e,j)=>{e.classList.toggle("now",j===i);if(j===i&&i)e.scrollIntoView({block:"center",behavior:"smooth"})})}
 function voice(on){speaking=on;$("say").textContent=on?"Замовкнути":"Читати вголос";if(!on)mark(-1)}
 function hush(){if(speaking){voice(false);phone.hush()}}
-$("say").onclick=()=>{if(speaking)return hush();$("rmsg").textContent="";voice(true);phone.speak(JSON.stringify(paras(cur)))};
+$("say").onclick=()=>{if(speaking)return hush();$("rmsg").textContent="";voice(true);if(phone.hasVoice(cur.id))phone.play(cur.id,JSON.stringify(st.voice[cur.id]||[]));else phone.speak(JSON.stringify(paras(cur)))};
+function voiceButtons(){const h=phone.hasVoice(cur.id);$("rec").textContent=h?"Записати заново":"Записати своїм голосом";$("unrec").hidden=!h}
+function recording(on){$("read").classList.toggle("recording",on);for(const e of document.querySelectorAll(".rec"))e.hidden=!on}
+$("rec").onclick=()=>{hush();$("rmsg").textContent="";phone.record(cur.id)};
+function recStarted(ok){if(!ok){$("rmsg").textContent="Не вдалося почати запис. Дозвольте застосунку мікрофон у налаштуваннях телефона.";return}
+ rec={line:0,marks:[],at:Date.now(),away:0};recording(true);$("next").hidden=false;scrollTo(0,0);mark(0)}
+$("next").onclick=()=>{rec.marks.push(Date.now()-rec.at-rec.away);mark(++rec.line);$("next").hidden=rec.line>=$("art").children.length-1};
+// Поки застосунок згорнутий, запис стоїть на паузі — цей час не входить у позначки.
+let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(rec&&hiddenAt){rec.away+=Date.now()-hiddenAt;hiddenAt=0}});
+function stopRec(keep){if(!rec)return;const m=rec.marks;rec=null;const saved=phone.stopRecording(keep);recording(false);mark(-1);
+ if(saved){st.voice[cur.id]=m;save()}voiceButtons();
+ if(keep){$("rmsg").textContent=saved?"Записано. «Читати вголос» тепер читає вашим голосом.":"Запис не вийшов. Спробуйте ще раз.";$("rmsg").scrollIntoView({block:"center"})}}
+$("recdone").onclick=()=>stopRec(true);$("reccancel").onclick=()=>stopRec(false);
+$("unrec").onclick=()=>{if(!confirm("Видалити ваш запис цієї казки?"))return;hush();phone.dropVoice(cur.id);delete st.voice[cur.id];save();voiceButtons()};
 function ttsLine(i){if(speaking)mark(i)}
 function ttsEnd(e){if(!speaking)return;voice(false);if(e){$("rmsg").textContent=e==="no-voice"?"На телефоні немає українського голосу. Його можна завантажити в налаштуваннях: «Синтез мовлення».":"Не вдалося прочитати вголос.";$("rmsg").scrollIntoView({block:"center"})}}
 function add(raw){
